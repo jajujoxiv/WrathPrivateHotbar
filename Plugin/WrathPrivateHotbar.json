@@ -2,7 +2,7 @@
   "Author": "WrathPrivateHotbar",
   "Name": "WrathPrivateHotbar",
   "InternalName": "WrathPrivateHotbar",
-  "AssemblyVersion": "2.0.10.0",
+  "AssemblyVersion": "2.0.12.0",
   "ApplicableVersion": "any",
   "DalamudApiLevel": 15,
   "Punchline": "指定した通常ホットバーだけでWrathComboを使います。",
@@ -11,5 +11,6 @@
     "hotbar",
     "WrathCombo"
   ],
-  "Changelog": "v2.0.5.105からの更新\n・WrathComboの全体置換を一時停止し、選択HBの枠だけがコンボ候補を取得する方式に変更。ほかの通常HBはFF14標準の表示・実行経路を使います。\n・疑似HBは押した枠を示し、詠唱・GCD中は次の技に対応する通常枠へ連打表示を移します。予測は発光先にだけ使います。\n・通常枠で新しい押下発光を確認したときにSEを1回鳴らし、疑似枠だけの発光は無音にしました。\n・キー文字、枠間隔、コスト・在庫・チャージの文字を個別に調整できます。発光回数・音声の抑止回数・技の履歴は「トラブル時の診断」にまとめました。\n・v105から初めて更新する場合は、選択HB・発光先・配置を再設定してください。"
+  "Changelog": "v2.0.12.0（WPH212）\n・Dalamudのプラグイン一覧にWrathPrivateHotbarのアイコンを復元しました。開発版には元のPNGを同梱しています。\n・WPH211のスキル実行、ホットバー分離、発光、SEの動作に変更はありません。\n\nv2.0.11.0（WPH211）\n・長押し後に基本コンボ1段目が続く報告を受け、連携中にWrathComboの自動実行を一時停止する設定を追加しました。初期設定はONです。選択HBのコンボ置換は引き続き使用できます。\n・内蔵連打は追加実行の直前にキーと修飾キーを再確認します。\n・「トラブル時の診断」に自動実行の状態、選択枠の要求、実行枠を確認できなかった技の連続回数を追加しました。",
+  "IconUrl": "https://raw.githubusercontent.com/jajujoxiv/WrathPrivateHotbar/main/icon.png"
 }

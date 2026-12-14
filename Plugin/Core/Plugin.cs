@@ -56,7 +56,8 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     private Hook<UsedAction>? usedHook;
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate byte UsedAction(ActionManager* m, ActionType type, uint action, ulong target, Vector3* location, uint extra, byte flags);
-    private readonly record struct ActionUse(uint Id, Address Position, uint Stored, long Tick, uint Job, int SelectedBar, ushort Sequence, ulong Target, ulong PreviewTarget);
+    private readonly record struct ActionUse(uint Id, Address Position, uint Stored, long Tick, uint Job, int SelectedBar,
+        ushort Sequence, ulong Target, ulong PreviewTarget, Address ObservedSlot, PressOrigin Origin, bool Queued);
     private readonly record struct HeldFeedback(Address Source, uint Registered, uint LastAccepted = 0,
         ulong Target = 0, long AcceptedAt = 0, uint PreviewAfter = 0, uint PreviewId = 0, uint Trying = 0, uint Consumed = 0, bool SawLock = false);
     private readonly SequencePreview sequences = new();
@@ -94,6 +95,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
     private bool ready, interactive, settings, textEntry, externalRepeat;
     private string lastSwiftcast = "未観測";
     private string status = "ログイン待ち", lastNative = "未観測", saveError = "";
+    private int consecutiveUnattributed;
     private readonly record struct SlotView(Kind Kind, uint Stored, uint Display, uint Icon, float Remaining, float Total, uint Cost, SlotCostType Resource, string? CostText, int Charges, int Quantity, bool Highlight);
     private static readonly string[] Dialogs = ["Talk", "SelectString", "SelectIconString", "SelectYesno", "SelectOk", "CutSceneSelectString"];
 
@@ -283,6 +285,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
                 Volatile.Write(ref lastSwiftcast, $"{DateTime.Now:HH:mm:ss}　{from}{route}{replace}{(queued ? "　先行入力" : "")}　受付時 Shift:{(shift ? "押" : "離")} / -:{(minus ? "押" : "離")}");
             }
             if (uses.Count >= 256) return result;
+            var observedSlot = source;
             // A direct repeater may bypass the game slot. Bind its accepted action while
             // it still matches the held slot, before the next update refreshes the display.
             int held = input.Held;
@@ -292,7 +295,8 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
                 registered = view[held].Stored;
             }
             if (source.Valid) router?.RetireQueued(source, registered, id, now);
-            uses.Enqueue(new(id, source, registered, now, job, p.Bar, m == null ? (ushort)0 : m->LastUsedActionSequence, target, TargetForPreview(target)));
+            uses.Enqueue(new(id, source, registered, now, job, p.Bar, m == null ? (ushort)0 : m->LastUsedActionSequence,
+                target, TargetForPreview(target), observedSlot, origin, queued));
             return result;
         }
         finally { observingUse = false; }
@@ -309,6 +313,8 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
         lastReceiptSequence = 0;
         lastReceiptTime = 0;
         lastReceiptAction = 0;
+        consecutiveUnattributed = 0;
+        lastNative = "未観測";
         clicked = pressedSlot = -1;
         repeatClock.Reset();
         contactMask = releasedSlots = freshAttempts = 0;
@@ -374,6 +380,7 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
             }
             else
                 link.Maintain();
+            if (link.Ready) link.AutoRotation.Check(p.PauseAutoRotation, now);
 
             var m = player.IsLoaded && !changingArea ? Module.Instance() : null;
             if (m == null || !m->ModuleReady)
@@ -550,9 +557,18 @@ public sealed unsafe partial class Plugin : IDalamudPlugin
             }
             if (repeatClock.Due(held, p, blocked, condition[ConditionFlag.InCombat], now))
             {
-                ExecuteSelected(m, held, PressOrigin.BuiltInRepeat);
-                int repeated = ApplyPrivatePresses(m, Environment.TickCount64);
-                if (repeated >= 0) attempt = repeated;
+                var chord = repeatAttempt.Chord;
+                if (input.StillHeld(chord, DesktopInput.PhysicalDown) && DesktopInput.Foreground())
+                {
+                    ExecuteSelected(m, held, PressOrigin.BuiltInRepeat);
+                    int repeated = ApplyPrivatePresses(m, Environment.TickCount64);
+                    if (repeated >= 0) attempt = repeated;
+                }
+                else
+                {
+                    repeatAttempt = default;
+                    repeatClock.Reset();
+                }
             }
             ObserveCast(m, now);
             Drain(m, true);

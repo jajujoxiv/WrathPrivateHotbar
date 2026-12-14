@@ -36,6 +36,7 @@ internal sealed unsafe class Simulation : IDalamudPluginInterface, IFramework, I
     public Ui UiBuilder { get; } = new();
     internal PluginInfo Wrath = new(); internal bool ByContext, ByRegistry;
     internal readonly PluginInfo ReAction = new() { InternalName = "ReAction", IsLoaded = false };
+    public RotationFixture Rotation { get; } = new();
     public IEnumerable<PluginInfo> InstalledPlugins => [Wrath, ReAction];
     public PluginInfo? GetPlugin(Assembly asm) => !ByRegistry && !ByContext && asm == GetType().Assembly ? Wrath : null;
     public PluginInfo? GetPlugin(AssemblyLoadContext c) => !ByRegistry && c == AssemblyLoadContext.GetLoadContext(GetType().Assembly) ? Wrath : null;
@@ -333,6 +334,7 @@ internal sealed unsafe class Simulation : IDalamudPluginInterface, IFramework, I
     }
     public void PressSlot(int b, int i) => byId(Module, (uint)b - 1, (uint)i);
     internal readonly List<(int Bar, int Slot)> Numbered = [];
+    internal readonly List<uint> Accepted = [];
     public ulong Target
     {
         get => FFXIVClientStructs.FFXIV.Client.Game.Control.TargetSystem.Live->Id;
@@ -384,6 +386,7 @@ internal sealed unsafe class Simulation : IDalamudPluginInterface, IFramework, I
     private byte NativeUsed(ActionManager* m, ActionType t, uint id, ulong target, Vector3* loc, uint e, byte f)
     {
         if (RejectNext) { RejectNext = false; return 0; }
+        Accepted.Add(id);
         m->LastUsedActionSequence++;
         return 1;
     }
@@ -437,6 +440,7 @@ internal sealed unsafe class Simulation : IDalamudPluginInterface, IFramework, I
     {
         UIInputData.Down.Clear();
         WrathPrivateHotbar.DesktopInput.DesktopKeys = null;
+        WrathPrivateHotbar.DesktopInput.ReadOverride = null;
         UIInputData.Current = null;
         M.Live = null;
         InventoryManager.Live = null;

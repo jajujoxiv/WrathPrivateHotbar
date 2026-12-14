@@ -42,6 +42,10 @@ namespace Dalamud.Plugin
     }
     public interface IDalamudPluginInterface
     {
+        RotationFixture Rotation { get; }
+        RotationReader<T> GetIpcSubscriber<T>(string name) => new(Rotation, name);
+        RotationAction<T> GetIpcSubscriber<T, TResult>(string name) => new(Rotation, name);
+        RotationFunction<T1, T2, TResult> GetIpcSubscriber<T1, T2, TResult>(string name) => new(Rotation, name);
         Ui UiBuilder
         {
             get;
@@ -271,11 +275,13 @@ namespace WrathPrivateHotbar
 {
     internal static class DesktopInput
     {
+        public static Func<int, bool>? ReadOverride;
         public static bool Focused = true;
         public static bool Foreground() => Focused;
         public static HashSet<int>? DesktopKeys;
         public static unsafe bool PhysicalDown(int key)
         {
+            if (ReadOverride != null) return ReadOverride(key);
             if (DesktopKeys != null) return DesktopKeys.Contains(key);
             var input = FFXIVClientStructs.FFXIV.Client.UI.UIInputData.Instance();
             int bit = key switch { 0x10 => 1, 0x11 => 2, 0x12 => 4, _ => 0 };

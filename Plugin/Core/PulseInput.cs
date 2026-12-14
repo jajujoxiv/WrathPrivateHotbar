@@ -291,6 +291,15 @@ internal sealed class BarInput
         previousPages[chord.Binding / 24] == chord.Page && bindings[chord.Binding] == chord.Key &&
         eligible[chord.Binding] && strokes[chord.Binding] == chord.Stroke;
 
+    // A release between the frame sample and the scheduled repeat cancels this stroke.
+    internal bool StillHeld(RepeatChord chord, Func<int, bool> read)
+    {
+        if (!Continues(chord)) return false;
+        if (chord.Key.Matches(DesktopModifiers(read)) && read(chord.Key.Key)) return true;
+        eligible[chord.Binding] = false;
+        return false;
+    }
+
     // FF14 can assign an identical chord to a selected and an ordinary slot. Once a
     // selected use owns that chord, its repeat has just one destination.
     internal bool SharesSelectedChord(int physicalBar, int slot)

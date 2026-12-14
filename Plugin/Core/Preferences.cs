@@ -51,6 +51,7 @@ internal sealed class Preferences
     public int PulseMax { get; set; } = 209;
     public bool EarlyPreview { get; set; } = true;
     public bool Sound { get; set; } = true;
+    public bool PauseAutoRotation { get; set; } = true;
     public bool Turbo
     {
         get; set;

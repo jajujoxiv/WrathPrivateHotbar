@@ -16,6 +16,7 @@ internal sealed unsafe class WrathLink(IDalamudPluginInterface pi)
     private Func<uint, uint>? vanilla;
     private Control? adjust, replaceability;
     private bool providerSeen;
+    internal WrathAutoRotation AutoRotation { get; } = new(pi);
     private sealed class Control(Func<bool> enabled, Action disable, Action enable)
     {
         public bool Enabled() => enabled();
@@ -246,6 +247,7 @@ internal sealed unsafe class WrathLink(IDalamudPluginInterface pi)
             }
         }
         catch (Exception ex) { Status = $"WrathCombo再接続待ち（{ex.GetType().Name}）"; }
+        AutoRotation.Reset();
         instance = null;
         alive = savedEnabled = null;
         adjust = replaceability = null;

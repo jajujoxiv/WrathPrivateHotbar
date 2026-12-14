@@ -240,11 +240,13 @@ public sealed unsafe partial class Plugin
     private void DrawOptions()
     {
         ImGui.SetNextWindowSize(new Vector2(535, 0), ImGuiCond.FirstUseEver);
-        if (ImGui.Begin("WrathPrivateHotbar 2.0.10.0###WPHConfig", ref settings))
+        if (ImGui.Begin("WrathPrivateHotbar 2.0.12.0###WPHConfig", ref settings))
         {
             if (!status.StartsWith(link.Status, StringComparison.Ordinal))
                 ImGui.TextWrapped(link.Status);
             ImGui.TextWrapped(status);
+            if (link.AutoRotation.Notice is { } notice)
+                ImGui.TextWrapped(notice);
             if (ready && usedHook == null)
                 ImGui.TextWrapped("スキル使用の通知を待機中です。通知がつながると、使用時の発光とSEが有効になります。");
             if (router?.LastError is { Length: > 0 } msg)
@@ -360,9 +362,14 @@ public sealed unsafe partial class Plugin
                     p.PulseMax = high;
                     Save();
                 }
+                Toggle("WrathComboの自動実行を一時停止", p.PauseAutoRotation, v =>
+                {
+                    p.PauseAutoRotation = v;
+                    link.AutoRotation.Reset();
+                });
                 Toggle("内蔵の長押し連打", p.Turbo, v => p.Turbo = v);
                 if (externalRepeat)
-                    ImGui.TextWrapped("ReActionを検出しました。連打はReActionが担当します。");
+                    ImGui.TextWrapped("ReActionを検出したため、WPHの内蔵連打を停止しています。");
                 if (p.Turbo && !externalRepeat)
                 {
                     int interval = p.RepeatMs;
@@ -397,6 +404,9 @@ public sealed unsafe partial class Plugin
                 if (nativeArt.LastSlot >= 0)
                     ImGui.TextWrapped($"疑似HBの直近の入力　HB{p.Bar}の{nativeArt.LastSlot + 1}枠目　／　累計の入力通知 {nativeArt.Inputs}回　押下描画の開始 {nativeArt.Onsets}回");
                 ImGui.TextWrapped($"直近の詠唱中の切り替え　{lastLead}");
+                ImGui.TextWrapped($"WrathComboの自動実行　{link.AutoRotation.Status}");
+                if (lastAttempt.Source.Valid)
+                    ImGui.TextWrapped($"直近の選択枠の要求　{lastAttempt.Source}　登録 {lastAttempt.Registered} → {lastAttempt.Resolved}");
                 ImGui.TextWrapped($"直近のクライアント実行　{lastNative}");
                 ImGui.TextWrapped($"直近の迅速魔　{Volatile.Read(ref lastSwiftcast)}");
             }

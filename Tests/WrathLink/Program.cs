@@ -45,6 +45,7 @@ internal static unsafe class Program
         CheckActiveSession();
         CheckUnavailableHooks();
         CheckProviderLifetime();
+        RotationCases.Run(Load, Check);
         InteractionCases.Feedback(Load, Check, ClickSlot);
         InteractionCases.JobChanges(Load, Check);
         InteractionCases.Upgrade(Load, Check);

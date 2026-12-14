@@ -256,6 +256,25 @@ public sealed unsafe partial class Plugin
         cast.Target == use.Target && (!use.Position.Valid || use.Position == cast.Source && use.Stored == cast.Registered) &&
         use.Tick >= cast.Began - 180 && use.Tick <= cast.End + 450;
 
+    private void RecordExecution(ActionUse use)
+    {
+        // The selected key and cast history can guide a flash, but cannot prove who issued a command.
+        if (!use.ObservedSlot.Valid)
+        {
+            consecutiveUnattributed = lastReceiptAction == use.Id ? consecutiveUnattributed + 1 : 1;
+            lastNative = $"実行枠不明 → {use.Id}（連続 {consecutiveUnattributed}回）";
+            return;
+        }
+        consecutiveUnattributed = 0;
+        string route = use.Origin switch
+        {
+            PressOrigin.PrivateClick => "疑似HBクリック",
+            PressOrigin.BuiltInRepeat => "WPH内蔵連打",
+            _ => "ゲーム／他プラグインの枠操作"
+        };
+        lastNative = $"{use.ObservedSlot} → {use.Id}（{route}{(use.Queued ? "・先行入力" : "")}）";
+    }
+
     private void Drain(Module* m, bool inputAllowed)
     {
         for (int n = 0; n < 256 && uses.TryDequeue(out var e); n++)
@@ -268,11 +287,11 @@ public sealed unsafe partial class Plugin
             var observedCast = currentCastReceipt ? castPress : previousCast;
             if (!e.Position.Valid && (currentCastReceipt || olderCastReceipt))
                 e = e with { Position = observedCast.Source, Stored = observedCast.Registered };
-            lastNative = $"{(e.Position.Valid ? e.Position.ToString() : "FF14")} → {e.Id}";
             long sinceReceipt = e.Tick - lastReceiptTime;
             bool duplicate = e.Sequence == lastReceiptSequence && e.Id == lastReceiptAction &&
                 sinceReceipt >= 0 && sinceReceipt < (e.Sequence == 0 ? 35 : 350);
             if (duplicate) continue;
+            RecordExecution(e);
             lastReceiptSequence = e.Sequence;
             lastReceiptAction = e.Id;
             lastReceiptTime = e.Tick;
